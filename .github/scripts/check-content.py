@@ -54,6 +54,8 @@ def resolve(page, reference):
     if url.scheme or url.path.startswith("/"):
         raise ValueError(f"使用相对路径：{reference}")
     target = (page.parent / unquote(url.path)).resolve() if url.path else page
+    if url.path.endswith("/") and (target / "README.md").is_file():
+        target = (target / "README.md").resolve()
     if not target.is_relative_to(DOCS):
         raise ValueError(f"链接目标超出 GitBook 内容目录：{reference}")
     return target, unquote(url.fragment)

@@ -6,6 +6,10 @@
 
 MySQL 由 Server 层、存储引擎层与持久化文件组成。Server 统一处理连接、SQL 和访问控制，存储引擎负责数据的组织、访问与事务实现。
 
+![MySQL 分层架构图](../../assets/mysql-layered-architecture.png)
+
+*架构示意图。作者署名见图中水印，原文链接（待确认）。*
+
 ## 三层的职责 <a href="#layers" id="layers"></a>
 
 Server 层包含连接管理、认证授权、SQL 解析、语义处理、查询优化和执行控制。不同存储引擎共用这些能力。
@@ -22,7 +26,7 @@ InnoDB 负责索引页、Buffer Pool、行版本、行锁、redo 和 undo。文�
 
 连接器接收请求，解析器建立语句结构，预处理完成名称绑定和语义检查，优化器选择访问路径，执行器驱动引擎并返回结果。
 
-MySQL 8.0 已移除旧查询缓存。Buffer Pool 缓存数据页，Prepared Statement 复用语句内部结构，二者各有独立生命周期。
+MySQL 8.0 已[移除旧查询缓存](https://dev.mysql.com/worklog/task/?id=10824)。Buffer Pool 缓存数据页，Prepared Statement 复用语句内部结构，二者各有独立生命周期。
 
 ## 写入的处理链 <a href="#write" id="write"></a>
 
