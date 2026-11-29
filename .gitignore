@@ -32,12 +32,10 @@ tmp/
 temp/
 .cache/
 
-# ── 站点构建产物（发布目录；生成物 index.html / nav.js 等仍入库） ──
+# ── 本地缓存和旧站点构建产物 ──
 _site/
 __pycache__/
 *.pyc
-
-# Astro 发布构建
 node_modules/
 .astro/
 dist/
