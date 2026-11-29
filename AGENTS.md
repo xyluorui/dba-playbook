@@ -14,5 +14,5 @@
 
 - `docs/mysql/` 和 `docs/redis/` 分别存放对应的 Markdown 知识文章。
 - `docs/README.md` 是 GitBook 首页。新增、删除或移动页面时同步维护 `docs/SUMMARY.md` 和相关章节导读。移动已发布页面时在 `docs/.gitbook.yaml` 评估是否需配置旧路径。
-- `docs/.gitbook/assets/` 存放知识页引用的图片。正文链接使用相对的 `.md` 路径和稳定锚点。
+- 本地添加的图片存放在 `docs/assets/`，使用标准 Markdown 图片语法和相对路径。GitBook 网页上传的附件由 Git Sync 管理。文章链接使用相对的 `.md` 路径和稳定锚点。
 - 参考 [文档规范](docs/AGENTS.md) 和就近的 MySQL 或 Redis 专项规则。改完运行 `python3 .github/scripts/check-content.py`，提交信息使用 Conventional Commits。

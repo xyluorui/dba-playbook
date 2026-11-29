@@ -8,6 +8,8 @@
 
 内部两阶段提交协调 InnoDB 与 binlog，使数据库内的可恢复结果和外部事件历史遵守同一事务决定。
 
+如果想从一笔写事务出发，参见 [MySQL 两阶段提交：从 COMMIT 到崩溃恢复](../transaction-mvcc/two-phase-commit.md)。
+
 ## 协调的原因 <a href="#necessity" id="necessity"></a>
 
 只完成引擎提交就崩溃，可能使数据已存在而 binlog 缺失。只写 binlog 却未保留可完成的引擎状态，又可能使副本拥有源端没有的事务。

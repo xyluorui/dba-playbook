@@ -8,7 +8,7 @@ InnoDB 是事务型存储引擎，以页为基本存储和缓存单位，以索�
 
 ## InnoDB 架构图 <a href="#innodb-architecture" id="innodb-architecture"></a>
 
-![InnoDB 架构图：内存中有 Buffer Pool、Change Buffer、自适应哈希索引和 Log Buffer；磁盘上有表空间、redo 日志和 Doublewrite 文件。](../../.gitbook/assets/innodb-architecture-8-0.png)
+![InnoDB 架构图：内存中有 Buffer Pool、Change Buffer、自适应哈希索引和 Log Buffer；磁盘上有表空间、redo 日志和 Doublewrite 文件。](../../assets/innodb-architecture-8-0.png)
 
 InnoDB 的内存与磁盘结构。图源：[《MySQL 8.0 参考手册》图 17.1](https://dev.mysql.com/doc/refman/8.0/en/innodb-architecture.html)。
 
