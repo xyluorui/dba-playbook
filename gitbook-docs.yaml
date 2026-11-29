@@ -1,0 +1,11 @@
+$schema: https://api.gitbook.com/gitbook-docs.yaml
+site:
+  title: DBA Playbook
+  structure:
+    - type: space
+      key: dba-playbook
+      title: DBA Playbook
+      path: knowledge
+      default: true
+      content:
+        directory: ./docs
