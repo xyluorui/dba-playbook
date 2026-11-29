@@ -1,12 +1,32 @@
 # MySQL 两阶段提交：从 COMMIT 到崩溃恢复
 
 > 适用：MySQL 8.0.x；单实例、InnoDB 普通写事务；`log_bin=ON`、`sql_log_bin=ON`。事件示例按 `binlog_format=ROW`、`gtid_mode=ON`。
+>
+> 草稿
 
 **MySQL 内部两阶段提交解决的是：实例崩溃后，InnoDB 的数据结果和 binlog 里的事务历史如何保持一致。**
 
+![MySQL 两阶段提交示意图](../../assets/two-phase-commit.png)
+
+*图源：[小林 coding《MySQL 日志》](https://www.xiaolincoding.com/mysql/lock/how_update.html)。*
+
+MySQL 8.0 在 InnoDB 和 Server 之间协调提交。InnoDB 先把事务推进到 prepare，Server 再写出包含内部 XID 的 binlog 提交记录并按策略同步，随后由 InnoDB 完成 commit。实例重启时，即使引擎只留有 prepare 状态，只要存在匹配的完整 binlog 提交记录，也能完成提交。
+
 ## 为什么需要两阶段提交 <a href="#why-2pc" id="why-2pc"></a>
 
-InnoDB 用 redo 恢复数据页，Server 用 binlog 记录可供复制和回放的事务历史。如果任何一个日志先独立确认提交，实例可能在另一个日志留下完整记录前崩溃。两阶段提交先让 InnoDB 进入可恢复的准备状态，再用 binlog 的完整提交记录决定如何处理这类事务。
+假设两边分别决定提交。若 binlog 先保留了完整事务，而源实例恢复不出这笔事务，已有的复制历史可能包含源实例丢失的修改。若只有 InnoDB 完成提交，对应修改可能留在源库，复制和时间点恢复却缺少这笔事务的事件。
+
+两阶段提交把这个问题变成重启后的裁决。引擎尚未进入 prepare 时，普通活跃事务会回滚。引擎恢复出 prepare 后，则以有效的 binlog 提交记录为准。图中的 A、B 是用于说明这一点的两个崩溃时刻，具体裁决仍以重启时能恢复的日志为准。
+
+![MySQL 两阶段提交的崩溃点示意图](../../assets/two-phase-commit.png)
+
+## 两阶段提交有什么问题
+
+提交路径需要协调 InnoDB 和 binlog。存储写入或同步延迟会拉长提交时间；并发事务还要在组提交的阶段之间排队，协调 binlog 写入、同步和引擎的最终提交。
+
+### 为什么两阶段提交的磁盘 IO 次数会很高？
+
+InnoDB redo 和 Server 的 binlog 分别有内存缓冲区，有各自的持久化要求。MySQL 8.0 使用“双 1”配置时，提交路径需要等待所需的 redo 和 binlog 同步。多笔事务可以共用一次同步，所以实际 I/O 次数取决于组提交批次和负载，不宜按每笔事务固定两次刷盘估算。完整参数范围见[“双 1”保护的是什么](#durability)。
 
 ## 一笔 UPDATE 怎样提交 <a href="#commit-path" id="commit-path"></a>
 
@@ -28,10 +48,6 @@ flowchart LR
 **两阶段提交和组提交不是一回事。** 2PC 规定谁先准备、谁记录决定；组提交让多笔事务共享 I/O。MySQL 8.0.46 的 [`MYSQL_BIN_LOG::ordered_commit()` 源码文档](https://dev.mysql.com/doc/dev/mysql-server/8.0.46/group__Binary__Log.html)显示，源端正常路径在引擎 prepare 后进入 **Flush → Sync → Commit**：Flush 批量处理引擎日志并写出各会话的 binlog cache；Sync 按 `sync_binlog` 策略同步；Commit 完成引擎提交。所以 `sync_binlog=1` 并不意味着一笔事务独占一次 binlog 同步。
 
 ## 崩溃后怎么判断提交还是回滚 <a href="#crash-recovery" id="crash-recovery"></a>
-
-![MySQL 两阶段提交示意图](../../assets/two-phase-commit.png)
-
-*图源：[小林 coding《MySQL 日志》](https://www.xiaolincoding.com/mysql/lock/how_update.html)。*
 
 以下按“双 1”、存储正确兑现同步、日志未损坏的正常恢复路径讨论。判断依据是**重启时实际能恢复的状态**，不是应用之前看到了什么。
 

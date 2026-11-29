@@ -10,7 +10,7 @@ MySQL 知识按组件职责和概念依赖排列，先理解 Server 层的语句
 
 Server、存储引擎与文件层的职责，以及连接和会话的生命周期。
 
-* [MySQL 分层架构](architecture/mysql-layered-architecture.md)
+* [MySQL 架构](architecture/mysql-layered-architecture.md)
 * [连接器、认证与权限](architecture/connection-lifecycle.md)
 * [会话、连接池与事务状态](architecture/session-state-reset.md)
 * [存储引擎、数据字典与原子 DDL](architecture/engine-dictionary-boundaries.md)

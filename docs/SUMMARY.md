@@ -7,7 +7,7 @@
 * [MySQL基础知识](mysql/README.md)
   * [MySQL 概念知识地图](mysql/overview.md)
   * [MySQL 架构与连接](mysql/architecture/README.md)
-    * [MySQL 分层架构](mysql/architecture/mysql-layered-architecture.md)
+    * [MySQL 架构](mysql/architecture/mysql-layered-architecture.md)
     * [连接器、认证与权限](mysql/architecture/connection-lifecycle.md)
     * [会话、连接池与事务状态](mysql/architecture/session-state-reset.md)
     * [存储引擎、数据字典与原子 DDL](mysql/architecture/engine-dictionary-boundaries.md)
