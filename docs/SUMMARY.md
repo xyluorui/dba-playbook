@@ -1,10 +1,10 @@
-# 目录
+# Table of contents
 
 * [DBA Playbook](README.md)
 
 ## MySQL
 
-* [MySQL](mysql/README.md)
+* [MySQL基础知识](mysql/README.md)
   * [MySQL 概念知识地图](mysql/overview.md)
   * [MySQL 架构与连接](mysql/architecture/README.md)
     * [MySQL 分层架构](mysql/architecture/mysql-layered-architecture.md)
