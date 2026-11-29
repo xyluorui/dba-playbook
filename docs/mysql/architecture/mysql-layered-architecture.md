@@ -1,63 +1,61 @@
-# MySQL 分层架构
+# MySQL 架构
 
-> 适用 MySQL 8.0.x · 默认存储引擎 InnoDB
->
-> 草稿 · 更新 2026-11-29 · 标签 架构
-
-MySQL 由 Server 层、存储引擎层与持久化文件组成。Server 统一处理连接、SQL 和访问控制，存储引擎负责数据的组织、访问与事务实现。
+> 适用：MySQL 8.0.x · 默认存储引擎 InnoDB · 草稿
 
 ![MySQL 分层架构图](../../assets/mysql-layered-architecture.png)
 
 *架构示意图。作者署名见图中水印，原文链接（待确认）。*
 
-## 三层的职责 <a href="#layers" id="layers"></a>
+可以按客户端、MySQL Server、存储引擎和系统文件四部分理解一次数据库请求。图中的 MySQL Connectors 对应客户端，Server 负责处理 SQL，存储引擎通过文件保存数据。
 
-Server 层包含连接管理、认证授权、SQL 解析、语义处理、查询优化和执行控制。不同存储引擎共用这些能力。
+## 客户端层 <a href="#layers" id="layers"></a>
 
-InnoDB 负责索引页、Buffer Pool、行版本、行锁、redo 和 undo。文件系统及存储设备承载表空间和日志，写入是否已经落到可靠介质由同步边界决定。
+客户端可以是 `mysql` 命令行、图形工具，也可以是应用通过 Java、C、C++ 或 Python 使用的驱动。客户端建立连接，通过协议发送 SQL 或其他命令，再读取服务端返回的结果或错误。
 
-## Server 与引擎接口 <a href="#interfaces" id="interfaces"></a>
+连接接入、账号认证和语句权限检查都由 Server 处理。常见的服务端线程模型是一个连接关联一个处理线程，断开后线程可以回到线程缓存。使用线程池时，线程调度方式有所不同。详见[连接器、认证与权限](connection-lifecycle.md)。
 
-执行器按计划请求“读取某个索引范围”“取得下一条记录”或“修改一行”。引擎决定这些请求对应的页访问、锁和可见性检查。
+## MySQL Server 层 <a href="#interfaces" id="interfaces"></a>
 
-同一条 SQL 可访问多张表，表可以采用不同引擎。事务能力取决于实际参与的引擎。
+- **连接与访问控制**：管理会话状态、校验账号，并检查当前操作所需的权限。
+- **解析器**：把 SQL 文本解析为语句结构。之后解析表名、列名等引用，供优化和执行使用。
+- **优化器与执行器**：优化器决定访问路径、索引和连接顺序，执行器按计划调用存储引擎读取或修改记录。
+- **表定义和打开表的缓存**：Server 可以复用已缓存的表定义和打开表的对象，减少反复打开表的成本。参见[表的打开与关闭](https://dev.mysql.com/doc/refman/8.0/en/table-cache.html)。
 
-## 读取的处理链 <a href="#read" id="read"></a>
+MySQL 5.7 的 Query Cache 能缓存查询结果。它在 5.7.20 被标记弃用，并于 [MySQL 8.0 移除](https://dev.mysql.com/worklog/task/?id=10824)。MySQL 8.0 中，InnoDB Buffer Pool 缓存数据页和索引页，[MyISAM Key Cache](https://dev.mysql.com/doc/refman/8.0/en/myisam-key-cache.html)缓存 MyISAM 的索引块。排查缓存时，先确认涉及哪种引擎和对象。
 
-连接器接收请求，解析器建立语句结构，预处理完成名称绑定和语义检查，优化器选择访问路径，执行器驱动引擎并返回结果。
+## 存储引擎层 <a href="#read" id="read"></a>
 
-MySQL 8.0 已[移除旧查询缓存](https://dev.mysql.com/worklog/task/?id=10824)。Buffer Pool 缓存数据页，Prepared Statement 复用语句内部结构，二者各有独立生命周期。
+Server 通过存储引擎接口发出读取索引范围或更新记录等请求。每张表使用的引擎决定它如何组织数据，以及能提供哪些事务、锁和恢复能力。
 
-## 写入的处理链 <a href="#write" id="write"></a>
+### InnoDB 存储引擎
 
-Server 确定目标表和执行路径，InnoDB 按访问路径取锁、形成 undo、修改缓冲页并生成 redo。Server 的 binlog 与引擎提交协调，脏页随后可由后台写回。
+MySQL 8.0 默认使用 InnoDB，支持事务、行级锁和自动崩溃恢复。表数据保存在表空间内，记录由聚簇索引组织。二级索引记录也带有主键列，因此主键宽度会影响二级索引体积。读写路径详见 [InnoDB 的内存、磁盘与后台线程](../innodb/innodb-page-lifecycle.md)。
 
-## 架构中的三种完成 <a href="#boundaries" id="boundaries"></a>
+### MyISAM 存储引擎
 
-语句执行完成、事务提交完成、数据页写回完成可以处于不同时间。复制接收与副本应用又增加了两个独立进度。
+MyISAM 使用表级锁，支持全文和空间索引，缺少事务回滚及 InnoDB 式的崩溃恢复能力。数据和索引通常分开保存在 `.MYD` 和 `.MYI` 文件里。维护旧库时，先确认哪些表仍在使用 MyISAM，再评估迁移的兼容性。
 
-```mermaid
-flowchart TD
-          C["客户端 / 驱动 / 连接池"] --> CONN
+### 其他内置存储引擎
 
-          subgraph SERVER["Server 层（mysqld，与引擎无关）"]
-              direction TB
-              CONN["连接层<br/>连接管理 · 认证 · 线程 · SSL"]
-              PARSER["解析器<br/>词法 / 语法分析 → AST"]
-              RESOLVE["预处理<br/>名字解析 · 权限检查"]
-              OPT["优化器<br/>基于成本选索引 / Join 顺序"]
-              EXEC["执行器<br/>调用引擎接口 · 返回结果"]
-              CONN --> PARSER --> RESOLVE --> OPT --> EXEC
-          end
+- **Archive** 适合压缩存放主要追加和读取的归档数据。
+- **Blackhole** 接受写入，读取时返回空结果，可用于测试。
+- **CSV** 用文本格式存放数据，适合交换数据，索引能力受限。
+- **Federated** 通过本地表定义访问另一台 MySQL 上的表，可用性受远端连接影响。
+- **Memory** 把表数据放到内存里，实例重启后表数据丢失。
+- **Merge** 把结构相同的多张 MyISAM 表组织为一个逻辑入口。
+- **NDB** 用于 MySQL NDB Cluster，需要相应的集群部署。
 
-          EXEC -->|"Handler API"| ENGINE
+### 第三方存储引擎
 
-          subgraph ENGINES["存储引擎层（插件式）"]
-              ENGINE["InnoDB（默认）/ MyISAM / Memory …"]
-          end
+可插拔接口允许加载额外的存储引擎。选用时需要核对部署包、授权及所需的事务和运维能力。参见 [MySQL 8.0 存储引擎清单](https://dev.mysql.com/doc/refman/8.0/en/storage-engines.html)。
 
-          ENGINE --> FILES["文件层<br/>表空间 · redo · undo · binlog · 日志"]
-```
+## 系统文件层 <a href="#write" id="write"></a>
+
+InnoDB 使用表空间保存表数据，常见的独立表空间文件扩展名为 `.ibd`。redo 和 undo 对应引擎的恢复与回滚，binlog 和错误日志由 Server 管理。MySQL 8.0 将表定义纳入[事务型数据字典](https://dev.mysql.com/doc/refman/8.0/en/data-dictionary-file-removal.html)，旧版本的 `.frm` 文件随之移除。配置文件、进程 ID 文件和本地套接字也位于文件系统中，具体位置由部署配置决定。
+
+### 执行、提交与页写回 <a href="#boundaries" id="boundaries"></a>
+
+语句执行、事务提交和脏页写回可以发生在不同时间。看一次写操作是否可恢复时，要结合引擎日志和提交配置判断。详见 [MySQL 两阶段提交](../transaction-mvcc/two-phase-commit.md)及 [InnoDB 崩溃恢复](../log/innodb-crash-recovery.md)。
 
 ## 官方参考 <a href="#references" id="references"></a>
 
