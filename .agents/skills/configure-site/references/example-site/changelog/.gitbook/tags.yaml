@@ -1,0 +1,15 @@
+payments:
+  label: Payments
+  color: blue
+
+identity:
+  label: Identity
+  color: green
+
+connect:
+  label: Connect
+  color: purple
+
+platform:
+  label: Platform
+  color: orange
