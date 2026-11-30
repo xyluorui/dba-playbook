@@ -22,7 +22,7 @@ MySQL 8.0 在 InnoDB 和 Server 之间协调提交。InnoDB 先把事务推进�
 
 ## 两阶段提交有什么问题
 
-提交路径需要协调 InnoDB 和 binlog。存储写入或同步延迟会拉长提交时间；并发事务还要在组提交的阶段之间排队，协调 binlog 写入、同步和引擎的最终提交。
+提交路径需要协调 InnoDB 和 binlog。存储写入或同步延迟会拉长提交时间；并发事务还要在组提交的阶段之间排队，协调 binlog 写入、同步和引擎的最终提交。批量优化的具体流程见[MySQL 组提交：Flush、Sync 与 Commit](group-commit.md)。
 
 ### 为什么两阶段提交的磁盘 IO 次数会很高？
 

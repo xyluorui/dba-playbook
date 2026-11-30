@@ -30,6 +30,8 @@ Flush 写出各会话的 binlog 缓存，sync 按策略同步日志，commit 完
 
 sync\_binlog 默认 1。值 0 依赖操作系统同步，其他正整数按提交组次数控制同步间隔。
 
+三阶段队列、leader/follower 协作、等待参数与观测边界见[MySQL 组提交：Flush、Sync 与 Commit](../transaction-mvcc/group-commit.md)。
+
 ## 官方参考 <a href="#references" id="references"></a>
 
 * [二进制日志](https://docs.oracle.com/cd/E17952_01/mysql-8.0-en/binary-log.html)

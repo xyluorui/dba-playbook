@@ -39,6 +39,7 @@
     * [Undo、版本链与 Purge](mysql/transaction-mvcc/undo-purge-horizon.md)
     * [自动提交、保存点与 XA](mysql/transaction-mvcc/transaction-control-and-xa.md)
     * [MySQL 两阶段提交：从 COMMIT 到崩溃恢复](mysql/transaction-mvcc/two-phase-commit.md)
+    * [MySQL 组提交：Flush、Sync 与 Commit](mysql/transaction-mvcc/group-commit.md)
   * [锁与并发](mysql/lock/README.md)
     * [锁的分类与并发控制](mysql/lock/innodb-lock-waits.md)
     * [共享锁、排他锁、意向锁与自增锁](mysql/lock/lock-granularity-and-modes.md)
